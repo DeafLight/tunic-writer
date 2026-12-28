@@ -66,7 +66,7 @@ export const App = () => {
   const [dictionaryFailed, setDictionaryFailed] = useState(false);
   useEffect(
     () => {
-      fetch('/en_UK.txt')
+      fetch('en_UK.txt')
         .then(response => {
           if (!response.ok) throw new Error(`Dictionary: ${response.status}`);
           return response.text();

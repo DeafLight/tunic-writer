@@ -18506,7 +18506,7 @@ const speak = async (words, voice, onStatus) => {
   onStatus('Preparing…');
 
   try {
-    const response = await fetch('/speak', {
+    const response = await fetch('speak', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -18765,7 +18765,7 @@ const App = () => {
   const [dictionary, setDictionary] = react.exports.useState(null);
   const [dictionaryFailed, setDictionaryFailed] = react.exports.useState(false);
   react.exports.useEffect(() => {
-    fetch('/en_UK.txt').then(response => {
+    fetch('en_UK.txt').then(response => {
       if (!response.ok) throw new Error(`Dictionary: ${response.status}`);
       return response.text();
     }).then(text => setDictionary(parseDictionary(text))).catch(error => {

@@ -47,7 +47,7 @@ export const speak = async (words, voice, onStatus) => {
   if (source) source.stop();
   onStatus('Preparing…');
   try {
-    const response = await fetch('/speak', {
+    const response = await fetch('speak', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ voice, chunks: toChunks(words) }),
