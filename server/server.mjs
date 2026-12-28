@@ -30,9 +30,12 @@ const synthesize = async ({ voice, chunks }) => {
     const { input_ids } = tts.tokenizer(phonemes, { truncation: true });
     const audio = await tts.generate_from_ids(input_ids, { voice, speed: 0.9 });
     rate = audio.sampling_rate;
-    parts.push(...audio.audio);
+    parts.push(audio.audio);
   }
-  return toWav(parts, rate);
+  // Not parts.push(...samples): spreading a few seconds of sound overflows the stack
+  const samples = new Float32Array(parts.reduce((total, part) => total + part.length, 0));
+  parts.reduce((offset, part) => (samples.set(part, offset), offset + part.length), 0);
+  return toWav(samples, rate);
 };
 
 const isValid = ({ voice, chunks } = {}) =>
