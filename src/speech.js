@@ -23,17 +23,18 @@ const toWord = sounds => {
   ).join('');
 };
 
-// words: for each word, its sounds in reading order, in our phonetic notation
-export const toChunks = words => words
-  .map(toWord)
+// items: for each word, its sounds in reading order, in our phonetic notation; or phonemes ready to be said
+export const toChunks = items => items
+  .map(item => typeof item == 'string' ? item : toWord(item))
   .filter(Boolean)
   .reduce((chunks, word) => {
     const last = chunks[chunks.length - 1];
-    if (last && last.length + word.length < CHUNK) chunks[chunks.length - 1] = `${last} ${word}`;
+    const space = /^[,.;:!?…]$/.test(word) ? '' : ' ';
+    if (last && last.length + word.length < CHUNK) chunks[chunks.length - 1] = `${last}${space}${word}`;
     else chunks.push(word);
     return chunks;
   }, [])
-  .map(chunk => chunk + '.');
+  .map(chunk => /[.!?…]$/.test(chunk) ? chunk : chunk + '.');
 
 let context, source, current = 0;
 

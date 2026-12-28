@@ -13214,21 +13214,21 @@ function variadic(fn, cache, serializer) {
   return computedValue;
 }
 
-function assemble(fn, context, strategy, cache, serialize) {
+function assemble$1(fn, context, strategy, cache, serialize) {
   return strategy.bind(context, fn, cache, serialize);
 }
 
 function strategyDefault(fn, options) {
   var strategy = fn.length === 1 ? monadic : variadic;
-  return assemble(fn, this, strategy, options.cache.create(), options.serializer);
+  return assemble$1(fn, this, strategy, options.cache.create(), options.serializer);
 }
 
 function strategyVariadic(fn, options) {
-  return assemble(fn, this, variadic, options.cache.create(), options.serializer);
+  return assemble$1(fn, this, variadic, options.cache.create(), options.serializer);
 }
 
 function strategyMonadic(fn, options) {
-  return assemble(fn, this, monadic, options.cache.create(), options.serializer);
+  return assemble$1(fn, this, monadic, options.cache.create(), options.serializer);
 } //
 // Serializer
 //
@@ -17207,12 +17207,12 @@ const GET_PARTS_OF_RUNE = rune => {
   const keys = [...rune];
   if (!keys.length) return {};
   return {
-    vowel: VOWEL[RUNE_KEYS_KEY(keys.filter(x => x[0] == 'V'))],
+    vowel: VOWEL$1[RUNE_KEYS_KEY(keys.filter(x => x[0] == 'V'))],
     consonant: CONSONANT[RUNE_KEYS_KEY(keys.filter(x => x[0] == 'C'))]
   };
 };
 const K = RUNE_KEY;
-const VOWEL = {
+const VOWEL$1 = {
   [RUNE_KEYS_KEY([K.VL, K.VTL, K.VTR])]: {
     letter: 'A',
     description: 'A (æ) (as in Glass)',
@@ -17435,7 +17435,7 @@ const TO_LIST = parts => Object.entries(parts).map(_ref => {
   };
 });
 
-const VOWELS$1 = TO_LIST(VOWEL);
+const VOWELS$1 = TO_LIST(VOWEL$1);
 const CONSONANTS = TO_LIST(CONSONANT);
 
 function $parcel$export$1(e, n, v, s) {
@@ -18484,14 +18484,15 @@ const toWord = sounds => {
   const stressed = sounds.findIndex(sound => VOWELS.has(sound));
   return sounds.map((sound, i) => (i == stressed ? 'ˈ' : '') + (IPA[sound] || sound) + ( // Linking r, as in "correct"
   sound.endsWith('ʳ') && VOWELS.has(sounds[i + 1]) ? 'ɹ' : '')).join('');
-}; // words: for each word, its sounds in reading order, in our phonetic notation
+}; // items: for each word, its sounds in reading order, in our phonetic notation; or phonemes ready to be said
 
 
-const toChunks = words => words.map(toWord).filter(Boolean).reduce((chunks, word) => {
+const toChunks = items => items.map(item => typeof item == 'string' ? item : toWord(item)).filter(Boolean).reduce((chunks, word) => {
   const last = chunks[chunks.length - 1];
-  if (last && last.length + word.length < CHUNK) chunks[chunks.length - 1] = `${last} ${word}`;else chunks.push(word);
+  const space = /^[,.;:!?…]$/.test(word) ? '' : ' ';
+  if (last && last.length + word.length < CHUNK) chunks[chunks.length - 1] = `${last}${space}${word}`;else chunks.push(word);
   return chunks;
-}, []).map(chunk => chunk + '.');
+}, []).map(chunk => /[.!?…]$/.test(chunk) ? chunk : chunk + '.');
 let context,
     source,
     current = 0; // onStatus is called with what is going on, then with '' once the audio plays
@@ -18530,6 +18531,188 @@ const speak = async (words, voice, onStatus) => {
   }
 };
 
+// Finds the English words behind the sounds, with the British pronunciations of ipa-dict (public/en_UK.txt, MIT)
+// Commonest first: what to prefer between words which sound alike
+const COMMON = ('the be to of and a in that have i it for not on with he as you do at this but his by from they we ' + 'say her she or an will my one all would there their what so up out if about who get which go me when make can ' + 'like time no just him know take people into year your good some could them see other than then now look only ' + 'come its over think also back after use two how our work first well way even new want because any these give ' + 'day most us is are was were been has had did said more very here where why yes too once again never always ' + 'door key path light dark old little great long right left through each many down off still own under last ' + 'found eye hand heart sword shield fox page book secret golden gold fire water stone tree sun moon night ' + 'zero three four five six seven eight nine ten eleven twelve thirteen hundred thousand times departed ' + 'open close find lost hero soul spirit power prayer bell treasure chest friend enemy place world life death ' + 'sleep wake fight run walk turn hold press read write word rune land sea sky east west north south soft feather').split(' '); // Missing from the dictionary, or said otherwise in a sentence
+
+const EXTRA = {
+  a: ['ə', 'eɪ'],
+  i: ['aɪ']
+};
+const TOKENS = /tʃ|dʒ|eɪ|aɪ|ɔɪ|əʊ|aʊ|ɪə|iə|eə|ʊə|./g;
+const SAME = {
+  'e': 'ɛ',
+  'ɐ': 'ə',
+  'ʌ': 'ə',
+  'a': 'æ',
+  'r': 'ɹ',
+  'g': 'ɡ',
+  'iə': 'ɪə',
+  'eə': 'ɛə'
+};
+
+const fromDictionary = ipa => (ipa.replace(/[ˈˌː̃ ]/g, '').match(TOKENS) || []).map(token => SAME[token] || token); // Our phonetic notation -> the same tokens
+
+
+const RUNES = {
+  'ɑ:': 'ɑ',
+  'i:': 'i',
+  'u:': 'u',
+  'ɜ:ʳ': 'ɜ',
+  'ʊəʳ': 'ɔ',
+  'ɪəʳ': 'ɪə',
+  'eəʳ': 'ɛə',
+  'e': 'ɛ',
+  'oʊ': 'əʊ',
+  'r': 'ɹ',
+  'g': 'ɡ'
+};
+const VOWEL = /^(æ|ɑ|ɒ|eɪ|ɛ|i|ɪə|ɛə|ɪ|aɪ|ɜ|əʊ|ɔɪ|u|ʊ|aʊ|ɔ|ə)$/;
+
+const fromRunes = sounds => sounds.flatMap((sound, i) => {
+  const token = RUNES[sound] || sound; // Linking r, as in "correct"
+
+  const next = sounds[i + 1];
+  return sound.endsWith('ʳ') && next && VOWEL.test(RUNES[next] || next) ? [token, 'ɹ'] : [token];
+}); // Sounds easily taken one for the other, and how much it costs to do so
+
+
+const CLOSE = {};
+[['ɪ', 'i', .3], ['ɪ', 'ə', .3], ['ʊ', 'u', .3], ['θ', 'ð', .3], ['ɒ', 'ɔ', .4], ['ɑ', 'æ', .4], ['ɜ', 'ə', .4], ['s', 'z', .4], ['ɒ', 'ə', .5], ['ɪ', 'ɛ', .5], ['ɛ', 'ə', .5], ['æ', 'ə', .5], ['ʊ', 'ə', .5], ['ɔ', 'ə', .6]].forEach(_ref => {
+  let [a, b, cost] = _ref;
+  return CLOSE[a + b] = CLOSE[b + a] = cost;
+});
+
+const substitute = (a, b) => a == b ? 0 : CLOSE[a + b] || 1.2;
+
+const skip = sound => sound == 'ɹ' ? .4 : sound == 'ə' ? .6 : 1;
+
+const distance = (a, b) => {
+  let row = [0];
+  b.forEach((sound, j) => row.push(row[j] + skip(sound)));
+
+  for (const x of a) {
+    const next = [row[0] + skip(x)];
+    b.forEach((y, j) => next.push(Math.min(row[j] + substitute(x, y), row[j + 1] + skip(x), next[j] + skip(y))));
+    row = next;
+  }
+
+  return row[b.length];
+};
+
+const parseDictionary = text => {
+  const entries = [];
+  const pronunciations = new Map();
+
+  const add = (word, ipa) => entries.push({
+    word,
+    sounds: fromDictionary(ipa),
+    rank: COMMON.indexOf(word)
+  });
+
+  Object.entries(EXTRA).forEach(_ref2 => {
+    let [word, all] = _ref2;
+    return all.forEach(ipa => add(word, ipa));
+  });
+
+  for (const line of text.split('\n')) {
+    const [word, all] = line.split('\t');
+    if (!all) continue;
+    const ipas = all.split(',').map(ipa => ipa.replace(/\//g, '').trim());
+    pronunciations.set(word.toLowerCase(), ipas[0]);
+    ipas.forEach(ipa => add(word.toLowerCase(), ipa));
+  }
+
+  return {
+    entries,
+    pronunciations,
+    cache: new Map()
+  };
+}; // The words which may be written with these sounds, best first
+
+const candidates = (dictionary, sounds) => {
+  const tokens = fromRunes(sounds);
+  const key = tokens.join(' ');
+  if (dictionary.cache.has(key)) return dictionary.cache.get(key);
+  const limit = Math.max(.6, tokens.length * .25);
+  const found = new Map();
+
+  for (const entry of dictionary.entries) {
+    if (Math.abs(entry.sounds.length - tokens.length) > 2) continue;
+    const cost = distance(tokens, entry.sounds);
+    if (cost > limit) continue;
+    const score = cost - (entry.rank < 0 ? 0 : .4 - entry.rank * .0002);
+    if (!found.has(entry.word) || score < found.get(entry.word)) found.set(entry.word, score);
+  }
+
+  const sorted = [...found].sort((a, b) => a[1] - b[1] || a[0].length - b[0].length || a[0].localeCompare(b[0]));
+  const words = sorted.filter(_ref3 => {
+    let [, score] = _ref3;
+    return score <= sorted[0][1] + .6;
+  }).slice(0, 8).map(_ref4 => {
+    let [word] = _ref4;
+    return word;
+  });
+  dictionary.cache.set(key, words);
+  return words;
+}; // Punctuation which sticks to the word before it
+
+const isPunctuation = text => /^\s*[,.;:!?…)»]/.test(text); // Assembles { text } items into a sentence, with capitals
+
+const assemble = texts => {
+  let start = true;
+  return texts.reduce((all, text) => {
+    let part = text.trim();
+    if (!part) return all;
+    if (part == 'i') part = 'I';
+    if (start) part = part.replace(/\p{L}/u, letter => letter.toUpperCase());
+    start = /[.!?…]$/.test(part);
+    return all + (!all || isPunctuation(part) ? '' : ' ') + part;
+  }, '');
+}; // The pronunciation of a typed text, punctuation kept; unknown words are left out
+
+const pronounce = (dictionary, text) => (text.match(/[\p{L}'’]+|[,.;:!?…]/gu) || []).map(token => {
+  var _EXTRA$token$toLowerC;
+
+  return /[,.;:!?…]/.test(token) ? token : ((_EXTRA$token$toLowerC = EXTRA[token.toLowerCase()]) == null ? void 0 : _EXTRA$token$toLowerC[0]) || (dictionary == null ? void 0 : dictionary.pronunciations.get(token.toLowerCase().replace('’', "'")));
+}).filter(Boolean);
+
+// Punctuation or free text between two words in runes
+const TextBlock = _ref => {
+  let {
+    text,
+    onChange,
+    onDelete
+  } = _ref;
+  return /*#__PURE__*/jsxRuntime.exports.jsxs("div", {
+    style: {
+      display: 'flex',
+      alignItems: 'center',
+      alignSelf: 'center',
+      gap: 4
+    },
+    children: [/*#__PURE__*/jsxRuntime.exports.jsx("input", {
+      "aria-label": 'Text',
+      autoFocus: !text,
+      value: text,
+      size: Math.max(2, text.length),
+      onChange: event => onChange(event.target.value),
+      onKeyDown: event => event.key == 'Enter' && event.target.blur(),
+      style: {
+        font: 'inherit',
+        fontSize: '1.4em',
+        textAlign: 'center'
+      }
+    }), /*#__PURE__*/jsxRuntime.exports.jsx("button", {
+      type: 'button',
+      "aria-label": 'Delete this text',
+      title: 'Delete this text',
+      onClick: onDelete,
+      children: "\xD7"
+    })]
+  });
+};
+
 const EDIT_WORD = (index, cb) => words => {
   words = [...words];
   words[index] = cb(words[index]);
@@ -18552,7 +18735,16 @@ const TOGGLE_PART = (rune, half, keys) => {
   const swap = !current.length && other.length ? half == 'C' : rune.has(RUNE_KEY.SWAP);
   if (swap) next.add(RUNE_KEY.SWAP);
   return next;
-};
+}; // Besides words, which are arrays of runes, the line holds texts: { text }
+
+
+const isWord = Array.isArray;
+
+const isEmptyWord = word => isWord(word) && word.length == 1 && !word[0].size;
+
+const PUNCTUATION = [',', '.', '?', '!', ':', ';', '…'];
+
+const assemblePhonemes = items => items.map(item => isWord(item) ? item.join('') : item.text.trim()).filter(Boolean).reduce((all, part) => all + (!all || isPunctuation(part) ? '' : ' ') + part, '');
 
 const App = () => {
   var _words$activeWord;
@@ -18568,11 +18760,24 @@ const App = () => {
   const onVoiceChange = event => {
     localStorage.setItem('voice', event.target.value);
     setVoice(event.target.value);
-  }; // Deleting runes or words can leave the selection past the end
+  };
 
+  const [dictionary, setDictionary] = react.exports.useState(null);
+  const [dictionaryFailed, setDictionaryFailed] = react.exports.useState(false);
+  react.exports.useEffect(() => {
+    fetch('/en_UK.txt').then(response => {
+      if (!response.ok) throw new Error(`Dictionary: ${response.status}`);
+      return response.text();
+    }).then(text => setDictionary(parseDictionary(text))).catch(error => {
+      console.warn(error);
+      setDictionaryFailed(true);
+    });
+  }, []); // Words picked by hand between those which sound alike, by their sounds
+
+  const [choices, setChoices] = react.exports.useState({}); // Deleting runes or words can leave the selection past the end
 
   const activeWord = Math.min(selected.word, words.length - 1);
-  const activeRune = words.length ? Math.min(selected.rune, words[activeWord].length - 1) : -1;
+  const activeRune = words.length ? Math.min(selected.rune, (words[activeWord].length || 0) - 1) : -1;
   const rune = (_words$activeWord = words[activeWord]) == null ? void 0 : _words$activeWord[activeRune];
   const onActivate = react.exports.useCallback((word, rune) => setSelected({
     word,
@@ -18593,6 +18798,50 @@ const App = () => {
     words[wordIndex] = [...runes.slice(0, runeIndex), ...runes.slice(runeIndex + 1)];
     return words;
   }), [setWords]);
+
+  const onTextChange = index => text => setWords(EDIT_WORD(index, () => ({
+    text
+  })));
+
+  const onTextDelete = index => () => setWords(words => words.filter((_, i) => i != index)); // Before the current word if it is still empty, after it otherwise, with a new word to go on writing
+
+
+  const onInsertText = text => {
+    const current = words[activeWord];
+    const next = [...words];
+
+    if (!current) {
+      next.push({
+        text
+      }, [new Set()]);
+      setSelected({
+        word: next.length - 1,
+        rune: 0
+      });
+    } else if (isEmptyWord(current)) {
+      next.splice(activeWord, 0, {
+        text
+      });
+      setSelected({
+        word: activeWord + 1,
+        rune: 0
+      });
+    } else {
+      next.splice(activeWord + 1, 0, {
+        text
+      });
+
+      if (activeWord == words.length - 1) {
+        next.push([new Set()]);
+        setSelected({
+          word: activeWord + 2,
+          rune: 0
+        });
+      }
+    }
+
+    setWords(next);
+  };
 
   const onTogglePart = half => _ref => {
     let {
@@ -18634,6 +18883,13 @@ const App = () => {
 
   react.exports.useEffect(() => {
     const onKeyDown = event => {
+      if (event.ctrlKey || event.metaKey || event.target.closest('input, select, textarea')) return;
+
+      if (PUNCTUATION.includes(event.key)) {
+        event.preventDefault();
+        return onInsertText(event.key);
+      }
+
       if (event.key != 'Enter' && event.key != ' ') return; // Rune lines and buttons keep their own use of these keys
 
       if (event.target.closest('button, input, [role="option"]')) return;
@@ -18647,9 +18903,9 @@ const App = () => {
   const {
     locale,
     direction
-  } = $18f2051aff69b9bf$export$43bb16f9c6d9e3f7(); // For each word, its sounds in reading order
+  } = $18f2051aff69b9bf$export$43bb16f9c6d9e3f7(); // For each word, its sounds in reading order; texts stay as they are
 
-  const sounds = react.exports.useMemo(() => words.map(runes => runes.flatMap(rune => {
+  const sounds = react.exports.useMemo(() => words.map(runes => !isWord(runes) ? runes : runes.flatMap(rune => {
     const {
       vowel: {
         phonetic: vowel
@@ -18660,7 +18916,31 @@ const App = () => {
     } = GET_PARTS_OF_RUNE(rune);
     return (rune.has(RUNE_KEY.SWAP) ? [vowel, consonant] : [consonant, vowel]).filter(Boolean);
   })), [words]);
-  const sentence = sounds.map(word => word.join('')).join(' ');
+  const phonemes = assemblePhonemes(sounds); // The English reading: for each word, the words which may be meant
+
+  const transcript = react.exports.useMemo(() => sounds.map(item => {
+    if (!isWord(item)) return {
+      text: item.text
+    };
+    if (!item.length) return {
+      text: ''
+    };
+    const key = item.join(' ');
+    const options = dictionary ? candidates(dictionary, item) : []; // Unknown words stay in phonemes
+
+    if (!options.length) return {
+      text: `[${item.join('')}]`
+    };
+    return {
+      text: options.includes(choices[key]) ? choices[key] : options[0],
+      key,
+      options
+    };
+  }), [sounds, dictionary, choices]);
+  const english = assemble(transcript.map(part => part.text));
+
+  const onListen = () => speak(sounds.flatMap(item => isWord(item) ? [item] : pronounce(dictionary, item.text)), voice, setSpeechStatus);
+
   return /*#__PURE__*/jsxRuntime.exports.jsxs("div", {
     lang: locale,
     dir: direction,
@@ -18670,12 +18950,12 @@ const App = () => {
         alignItems: 'center',
         gap: 12,
         fontSize: '1.2em',
-        marginBottom: 16
+        marginBottom: 8
       },
       children: [/*#__PURE__*/jsxRuntime.exports.jsx("button", {
         type: 'button',
-        disabled: !sentence.trim(),
-        onClick: () => speak(sounds, voice, setSpeechStatus),
+        disabled: !phonemes,
+        onClick: onListen,
         children: "Listen"
       }), /*#__PURE__*/jsxRuntime.exports.jsx("select", {
         "aria-label": 'Voice',
@@ -18689,7 +18969,7 @@ const App = () => {
           }, id);
         })
       }), /*#__PURE__*/jsxRuntime.exports.jsx("span", {
-        children: sentence
+        children: phonemes
       }), /*#__PURE__*/jsxRuntime.exports.jsx("span", {
         role: 'status',
         style: {
@@ -18698,13 +18978,56 @@ const App = () => {
         },
         children: speechStatus
       })]
+    }), /*#__PURE__*/jsxRuntime.exports.jsxs("div", {
+      style: {
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: 8,
+        minHeight: 32,
+        marginBottom: 16
+      },
+      children: [/*#__PURE__*/jsxRuntime.exports.jsx("span", {
+        "aria-label": 'English',
+        style: {
+          fontSize: '1.4em'
+        },
+        children: english
+      }), !dictionary && phonemes && /*#__PURE__*/jsxRuntime.exports.jsx("span", {
+        style: {
+          opacity: 0.6
+        },
+        children: dictionaryFailed ? 'Dictionary unavailable' : 'Loading the dictionary…'
+      }), transcript.map((_ref3, i) => {
+        let {
+          text,
+          key,
+          options
+        } = _ref3;
+        return (options == null ? void 0 : options.length) > 1 && /*#__PURE__*/jsxRuntime.exports.jsx("select", {
+          "aria-label": `Other words for ${text}`,
+          title: 'Other words which sound alike',
+          value: text,
+          onChange: event => setChoices({ ...choices,
+            [key]: event.target.value
+          }),
+          children: options.map(option => /*#__PURE__*/jsxRuntime.exports.jsx("option", {
+            value: option,
+            children: option
+          }, option))
+        }, i);
+      })]
     }), /*#__PURE__*/jsxRuntime.exports.jsx(Row, {
       wrap: true,
       spacing: 24,
       alignItems: 'flex-start',
       children: words.map((runes, wordIndex) => /*#__PURE__*/jsxRuntime.exports.jsx(RowItem, {
         inflexible: true,
-        children: /*#__PURE__*/jsxRuntime.exports.jsx(Word, {
+        children: !isWord(runes) ? /*#__PURE__*/jsxRuntime.exports.jsx(TextBlock, {
+          text: runes.text,
+          onChange: onTextChange(wordIndex),
+          onDelete: onTextDelete(wordIndex)
+        }) : /*#__PURE__*/jsxRuntime.exports.jsx(Word, {
           runes: runes,
           wordIndex: wordIndex,
           onRuneChange: onRuneChange,
@@ -18715,6 +19038,26 @@ const App = () => {
           onActivate: onActivate
         })
       }, wordIndex))
+    }), /*#__PURE__*/jsxRuntime.exports.jsxs("div", {
+      role: 'group',
+      "aria-label": 'Punctuation and text',
+      style: {
+        display: 'flex',
+        gap: 8,
+        margin: '16px 0'
+      },
+      children: [PUNCTUATION.map(sign => /*#__PURE__*/jsxRuntime.exports.jsx("button", {
+        type: 'button',
+        style: {
+          minWidth: 32
+        },
+        onClick: () => onInsertText(sign),
+        children: sign
+      }, sign)), /*#__PURE__*/jsxRuntime.exports.jsx("button", {
+        type: 'button',
+        onClick: () => onInsertText(''),
+        children: "Add text"
+      })]
     }), /*#__PURE__*/jsxRuntime.exports.jsx(RunePalette, {
       rune: rune,
       onToggleConsonant: onTogglePart('C'),
