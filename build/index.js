@@ -18492,73 +18492,42 @@ const toChunks = words => words.map(toWord).filter(Boolean).reduce((chunks, word
   if (last && last.length + word.length < CHUNK) chunks[chunks.length - 1] = `${last} ${word}`;else chunks.push(word);
   return chunks;
 }, []).map(chunk => chunk + '.');
+let context,
+    source,
+    current = 0; // onStatus is called with what is going on, then with '' once the audio plays
 
-let worker,
-    context,
-    current = 0,
-    playAt = 0,
-    sources = [],
-    report = () => {};
-
-const stop = () => {
-  sources.forEach(source => source.stop());
-  sources = [];
-  playAt = 0;
-};
-
-const play = (audio, rate) => {
-  const buffer = context.createBuffer(1, audio.length, rate);
-  buffer.getChannelData(0).set(audio);
-  const source = context.createBufferSource();
-  source.buffer = buffer;
-  source.connect(context.destination);
-  playAt = Math.max(playAt, context.currentTime);
-  source.start(playAt);
-  playAt += buffer.duration;
-  sources.push(source);
-};
-
-const fail = message => {
-  console.warn(message);
-  report('Speech synthesis failed');
-};
-
-const onMessage = _ref => {
-  let {
-    data
-  } = _ref;
-  if (data.progress !== undefined) return report(`Loading the voice… ${Math.round(data.progress)} %`); // An older request, replaced by a new click
-
-  if (data.id != current) return;
-  if (data.error) fail(data.error);else if (data.generating) report('Preparing…');else if (data.audio) play(data.audio, data.rate);else if (data.done) report('');
-}; // onStatus is called with what is going on, then with '' once the audio is ready
-
-
-const speak = (words, voice, onStatus) => {
-  report = onStatus; // Created on the click itself, else the browser keeps it muted
+const speak = async (words, voice, onStatus) => {
+  const request = ++current; // Created on the click itself, else the browser keeps it muted
 
   context = context || new AudioContext();
   context.resume();
+  if (source) source.stop();
+  onStatus('Preparing…');
 
-  if (!worker) {
-    worker = new Worker('/tts-worker.js', {
-      type: 'module'
+  try {
+    const response = await fetch('/speak', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        voice,
+        chunks: toChunks(words)
+      })
     });
-    worker.onmessage = onMessage;
+    if (!response.ok) throw new Error(`Speech service: ${response.status}`);
+    const audio = await context.decodeAudioData(await response.arrayBuffer()); // An older request, replaced by a new click
 
-    worker.onerror = event => {
-      worker = null;
-      fail(event.message);
-    };
+    if (request != current) return;
+    source = context.createBufferSource();
+    source.buffer = audio;
+    source.connect(context.destination);
+    source.start();
+    onStatus('');
+  } catch (error) {
+    console.warn(error);
+    if (request == current) onStatus('Speech synthesis failed');
   }
-
-  stop();
-  report('Loading the voice…');
-  worker.postMessage({
-    id: ++current,
-    chunks: toChunks(words),
-    voice
-  });
 };
 
 const EDIT_WORD = (index, cb) => words => {
