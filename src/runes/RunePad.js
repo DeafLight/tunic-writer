@@ -11,20 +11,28 @@ export const RunePad = (props) => {
     onRuneChange,
     onRuneInsert,
     onRuneDelete,
+    onActivate,
+    isActive,
   } = props;
   
+  // Not on focus: hovering a line focuses it, which must not change the active rune
   return (
-    <RuneContainer
-      onRuneInsert={onRuneInsert}
-      onRuneDelete={onRuneDelete}
-      selectedKeys={rune}
-      autoFocus={true}
-      onSelectionChange={onRuneChange}
-      shouldFocusOnHover={true}
-      shouldFocusWrap={true}
-      selectionMode={'multiple'}
-      disallowEmptySelection={false}
-      items={LINES}
-    />
+    <div
+      className={isActive ? 'rune-pad-slot rune-pad-slot--active' : 'rune-pad-slot'}
+      onPointerDownCapture={onActivate}
+      onKeyDownCapture={onActivate}
+    >
+      <RuneContainer
+        onRuneInsert={onRuneInsert}
+        onRuneDelete={onRuneDelete}
+        selectedKeys={rune}
+        onSelectionChange={onRuneChange}
+        shouldFocusOnHover={true}
+        shouldFocusWrap={true}
+        selectionMode={'multiple'}
+        disallowEmptySelection={false}
+        items={LINES}
+      />
+    </div>
   );
 };

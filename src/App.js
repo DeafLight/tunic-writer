@@ -1,7 +1,8 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocale } from 'react-aria';
 import { Row, RowItem } from 'elements/Row';
 import { Word } from './Word';
+import { RunePalette } from './runes';
 import { GET_PARTS_OF_RUNE, RUNE_KEY } from './runes/Enum';
 
 const EDIT_WORD = (index, cb) => words => {
@@ -16,11 +17,39 @@ const EDIT_RUNE = (index, rune) => runes => {
   return runes;
 };
 
+// Replaces the vowel ('V') or consonant ('C') half of a rune, or clears it if it already is this sound
+const TOGGLE_PART = (rune, half, keys) => {
+  const current = [...rune].filter(key => key[0] == half);
+  const other = [...rune].filter(key => key[0] != half && key != RUNE_KEY.SWAP);
+  const isSame = current.length == keys.length && keys.every(key => rune.has(key));
+  const next = new Set([...other, ...(isSame ? [] : keys)]);
+  // A second sound added to the rune comes after the first one; a replaced sound keeps the order
+  const swap = !current.length && other.length
+    ? half == 'C'
+    : rune.has(RUNE_KEY.SWAP);
+  if (swap) next.add(RUNE_KEY.SWAP);
+  return next;
+};
+
 export const App = () => {
   const [words, setWords] = useState(
     () => [
       [new Set()]
     ]
+  );
+
+  const [selected, setSelected] = useState(() => ({ word: 0, rune: 0 }));
+
+  // Deleting runes or words can leave the selection past the end
+  const activeWord = Math.min(selected.word, words.length -1);
+  const activeRune = words.length
+    ? Math.min(selected.rune, words[activeWord].length -1)
+    : -1;
+  const rune = words[activeWord]?.[activeRune];
+
+  const onActivate = useCallback(
+    (word, rune) => setSelected({ word, rune }),
+    [setSelected]
   );
 
   const onRuneChange = useCallback(
@@ -69,6 +98,46 @@ export const App = () => {
     [setWords]
   );
 
+  const onTogglePart = half => ({ keys }) => rune &&
+    onRuneChange(activeWord, activeRune)(TOGGLE_PART(rune, half, keys));
+
+  const onToggleSwap = () => {
+    if (!rune) return;
+    const next = new Set(rune);
+    next.has(RUNE_KEY.SWAP) ? next.delete(RUNE_KEY.SWAP) : next.add(RUNE_KEY.SWAP);
+    onRuneChange(activeWord, activeRune)(next);
+  };
+
+  const onNewWord = () => {
+    // Do not stack empty words
+    if (rune && !rune.size) return;
+    onAddWord(activeWord)();
+    setSelected({ word: activeWord +1, rune: 0 });
+  };
+
+  const onNextRune = () => {
+    if (!rune) return onNewWord();
+    if (activeRune == words[activeWord].length -1) {
+      if (!rune.size) return;
+      onRuneInsert(activeWord, activeRune)();
+    }
+    setSelected({ word: activeWord, rune: activeRune +1 });
+  };
+
+  useEffect(
+    () => {
+      const onKeyDown = event => {
+        if (event.key != 'Enter' && event.key != ' ') return;
+        // Rune lines and buttons keep their own use of these keys
+        if (event.target.closest('button, input, [role="option"]')) return;
+        event.preventDefault();
+        event.key == 'Enter' ? onNextRune() : onNewWord();
+      };
+      window.addEventListener('keydown', onKeyDown);
+      return () => window.removeEventListener('keydown', onKeyDown);
+    }
+  );
+
   const {
     locale,
     direction
@@ -106,11 +175,21 @@ export const App = () => {
                 onRuneInsert={onRuneInsert}
                 onRuneDelete={onRuneDelete}
                 onAddWord={onAddWord}
+                activeRune={wordIndex === activeWord ? activeRune : null}
+                onActivate={onActivate}
               />
             </RowItem>
           )
         )}
       </Row>
+      <RunePalette
+        rune={rune}
+        onToggleConsonant={onTogglePart('C')}
+        onToggleVowel={onTogglePart('V')}
+        onToggleSwap={onToggleSwap}
+        onNextRune={onNextRune}
+        onNewWord={onNewWord}
+      />
     </div>
   );
 };

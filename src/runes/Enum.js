@@ -103,8 +103,8 @@ const VOWEL = {
   },
   [RUNE_KEYS_KEY([K.VTL, K.VTR, K.VL, K.VBL, K.VBR])]: {
     letter: 'OH',
-    description: 'OH (aʊ) (as in Toe)',
-    phonetic: 'aʊ',
+    description: 'OH (oʊ) (as in Toe)',
+    phonetic: 'oʊ',
   },
   [RUNE_KEYS_KEY([K.VBL])]: {
     letter: 'OI',
@@ -255,3 +255,12 @@ const CONSONANT = {
     phonetic: 'ʒ',
   },
 };
+
+// Lists for the palette: each sound with the lines that draw it
+const TO_LIST = parts => Object.entries(parts).map(([keys, part]) => ({
+  ...part,
+  keys: keys.split(';'),
+  example: part.description.match(/as in (\w+)/)[1],
+}));
+export const VOWELS = TO_LIST(VOWEL);
+export const CONSONANTS = TO_LIST(CONSONANT);

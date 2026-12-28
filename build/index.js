@@ -17275,8 +17275,8 @@ const VOWEL = {
   },
   [RUNE_KEYS_KEY([K.VTL, K.VTR, K.VL, K.VBL, K.VBR])]: {
     letter: 'OH',
-    description: 'OH (aʊ) (as in Toe)',
-    phonetic: 'aʊ'
+    description: 'OH (oʊ) (as in Toe)',
+    phonetic: 'oʊ'
   },
   [RUNE_KEYS_KEY([K.VBL])]: {
     letter: 'OI',
@@ -17425,7 +17425,18 @@ const CONSONANT = {
     description: 'ZH (ʒ) (as in Azure)',
     phonetic: 'ʒ'
   }
-};
+}; // Lists for the palette: each sound with the lines that draw it
+
+const TO_LIST = parts => Object.entries(parts).map(_ref => {
+  let [keys, part] = _ref;
+  return { ...part,
+    keys: keys.split(';'),
+    example: part.description.match(/as in (\w+)/)[1]
+  };
+});
+
+const VOWELS = TO_LIST(VOWEL);
+const CONSONANTS = TO_LIST(CONSONANT);
 
 function $parcel$export$1(e, n, v, s) {
   Object.defineProperty(e, n, {
@@ -18249,19 +18260,151 @@ const RunePad = props => {
     rune,
     onRuneChange,
     onRuneInsert,
-    onRuneDelete
-  } = props;
-  return /*#__PURE__*/jsxRuntime.exports.jsx(RuneContainer, {
-    onRuneInsert: onRuneInsert,
-    onRuneDelete: onRuneDelete,
-    selectedKeys: rune,
-    autoFocus: true,
-    onSelectionChange: onRuneChange,
-    shouldFocusOnHover: true,
-    shouldFocusWrap: true,
-    selectionMode: 'multiple',
-    disallowEmptySelection: false,
-    items: LINES
+    onRuneDelete,
+    onActivate,
+    isActive
+  } = props; // Not on focus: hovering a line focuses it, which must not change the active rune
+
+  return /*#__PURE__*/jsxRuntime.exports.jsx("div", {
+    className: isActive ? 'rune-pad-slot rune-pad-slot--active' : 'rune-pad-slot',
+    onPointerDownCapture: onActivate,
+    onKeyDownCapture: onActivate,
+    children: /*#__PURE__*/jsxRuntime.exports.jsx(RuneContainer, {
+      onRuneInsert: onRuneInsert,
+      onRuneDelete: onRuneDelete,
+      selectedKeys: rune,
+      onSelectionChange: onRuneChange,
+      shouldFocusOnHover: true,
+      shouldFocusWrap: true,
+      selectionMode: 'multiple',
+      disallowEmptySelection: false,
+      items: LINES
+    })
+  });
+};
+
+const EDGES = {
+  [RUNE_KEY.VTL]: 'M8 26L50 4',
+  [RUNE_KEY.VTR]: 'M50 4L92 26',
+  [RUNE_KEY.VL]: 'M8 26V94',
+  [RUNE_KEY.VBL]: 'M8 94L50 116',
+  [RUNE_KEY.VBR]: 'M50 116L92 94',
+  [RUNE_KEY.CTL]: 'M8 26L50 48',
+  [RUNE_KEY.CTT]: 'M50 4V60',
+  [RUNE_KEY.CTR]: 'M50 48L92 26',
+  [RUNE_KEY.CBL]: 'M50 72L8 94',
+  [RUNE_KEY.CBB]: 'M50 60V116',
+  [RUNE_KEY.CBR]: 'M50 72L92 94'
+};
+
+const Glyph = _ref => {
+  let {
+    keys
+  } = _ref;
+  return /*#__PURE__*/jsxRuntime.exports.jsxs("svg", {
+    viewBox: '-4 -4 108 128',
+    width: 22,
+    height: 26,
+    "aria-hidden": true,
+    children: [/*#__PURE__*/jsxRuntime.exports.jsx("path", {
+      d: 'M4 60H96'
+    }), keys.map(key => /*#__PURE__*/jsxRuntime.exports.jsx("path", {
+      d: EDGES[key]
+    }, key))]
+  });
+}; // Clicking a palette button must not leave the focus on it (or on a rune line),
+// so that Enter and Space stay available as shortcuts
+
+
+const releaseFocus = event => {
+  var _document$activeEleme;
+
+  event.preventDefault();
+  (_document$activeEleme = document.activeElement) == null ? void 0 : _document$activeEleme.blur();
+};
+
+const PaletteButton = _ref2 => {
+  let {
+    part,
+    selected,
+    onClick
+  } = _ref2;
+  return /*#__PURE__*/jsxRuntime.exports.jsxs("button", {
+    type: 'button',
+    className: classNames('rune-palette__part', {
+      'rune-palette__part--selected': selected
+    }),
+    title: part.description,
+    "aria-pressed": selected,
+    onMouseDown: releaseFocus,
+    onClick: onClick,
+    children: [/*#__PURE__*/jsxRuntime.exports.jsx(Glyph, {
+      keys: part.keys
+    }), /*#__PURE__*/jsxRuntime.exports.jsx("span", {
+      className: 'rune-palette__letter',
+      children: part.letter
+    }), /*#__PURE__*/jsxRuntime.exports.jsx("span", {
+      className: 'rune-palette__example',
+      children: part.example
+    })]
+  });
+};
+
+const RunePalette = _ref3 => {
+  let {
+    rune,
+    onToggleConsonant,
+    onToggleVowel,
+    onToggleSwap,
+    onNextRune,
+    onNewWord
+  } = _ref3;
+  const {
+    vowel,
+    consonant
+  } = GET_PARTS_OF_RUNE(rune);
+
+  const section = (title, parts, current, onToggle) => /*#__PURE__*/jsxRuntime.exports.jsxs("section", {
+    className: 'rune-palette__section',
+    children: [/*#__PURE__*/jsxRuntime.exports.jsx("h2", {
+      children: title
+    }), /*#__PURE__*/jsxRuntime.exports.jsx("div", {
+      className: 'rune-palette__grid',
+      children: parts.map(part => /*#__PURE__*/jsxRuntime.exports.jsx(PaletteButton, {
+        part: part,
+        selected: (current == null ? void 0 : current.phonetic) == part.phonetic && (current == null ? void 0 : current.letter) == part.letter,
+        onClick: () => onToggle(part)
+      }, part.keys.join()))
+    })]
+  });
+
+  return /*#__PURE__*/jsxRuntime.exports.jsxs("div", {
+    className: 'rune-palette',
+    children: [/*#__PURE__*/jsxRuntime.exports.jsxs("div", {
+      className: 'rune-palette__toolbar',
+      children: [/*#__PURE__*/jsxRuntime.exports.jsxs("label", {
+        children: [/*#__PURE__*/jsxRuntime.exports.jsx("input", {
+          type: 'checkbox',
+          checked: !!(rune != null && rune.has(RUNE_KEY.SWAP)),
+          disabled: !rune,
+          onMouseDown: releaseFocus,
+          onChange: onToggleSwap
+        }), "Vowel sound first"]
+      }), /*#__PURE__*/jsxRuntime.exports.jsx("button", {
+        type: 'button',
+        onMouseDown: releaseFocus,
+        onClick: onNextRune,
+        children: "Next rune (Enter)"
+      }), /*#__PURE__*/jsxRuntime.exports.jsx("button", {
+        type: 'button',
+        onMouseDown: releaseFocus,
+        onClick: onNewWord,
+        children: "New word (Space)"
+      })]
+    }), /*#__PURE__*/jsxRuntime.exports.jsxs("div", {
+      className: 'rune-palette__sections',
+      children: [section('Consonants', CONSONANTS, consonant, onToggleConsonant), section('Vowels', VOWELS, vowel, onToggleVowel)]
+    })]
   });
 };
 
@@ -18272,7 +18415,9 @@ const Word = _ref => {
     onRuneChange,
     onRuneInsert,
     onRuneDelete,
-    onAddWord
+    onAddWord,
+    activeRune,
+    onActivate
   } = _ref;
   return /*#__PURE__*/jsxRuntime.exports.jsxs("div", {
     style: {
@@ -18280,6 +18425,8 @@ const Word = _ref => {
     },
     children: [runes.map((rune, runeIndex) => /*#__PURE__*/jsxRuntime.exports.jsx(RunePad, {
       rune: rune,
+      isActive: runeIndex === activeRune,
+      onActivate: () => onActivate(wordIndex, runeIndex),
       onRuneChange: onRuneChange(wordIndex, runeIndex),
       onRuneInsert: onRuneInsert(wordIndex, runeIndex),
       onRuneDelete: onRuneDelete(wordIndex, runeIndex)
@@ -18316,10 +18463,36 @@ const EDIT_RUNE = (index, rune) => runes => {
   runes = [...runes];
   runes[index] = rune;
   return runes;
+}; // Replaces the vowel ('V') or consonant ('C') half of a rune, or clears it if it already is this sound
+
+
+const TOGGLE_PART = (rune, half, keys) => {
+  const current = [...rune].filter(key => key[0] == half);
+  const other = [...rune].filter(key => key[0] != half && key != RUNE_KEY.SWAP);
+  const isSame = current.length == keys.length && keys.every(key => rune.has(key));
+  const next = new Set([...other, ...(isSame ? [] : keys)]); // A second sound added to the rune comes after the first one; a replaced sound keeps the order
+
+  const swap = !current.length && other.length ? half == 'C' : rune.has(RUNE_KEY.SWAP);
+  if (swap) next.add(RUNE_KEY.SWAP);
+  return next;
 };
 
 const App = () => {
+  var _words$activeWord;
+
   const [words, setWords] = react.exports.useState(() => [[new Set()]]);
+  const [selected, setSelected] = react.exports.useState(() => ({
+    word: 0,
+    rune: 0
+  })); // Deleting runes or words can leave the selection past the end
+
+  const activeWord = Math.min(selected.word, words.length - 1);
+  const activeRune = words.length ? Math.min(selected.rune, words[activeWord].length - 1) : -1;
+  const rune = (_words$activeWord = words[activeWord]) == null ? void 0 : _words$activeWord[activeRune];
+  const onActivate = react.exports.useCallback((word, rune) => setSelected({
+    word,
+    rune
+  }), [setSelected]);
   const onRuneChange = react.exports.useCallback((wordIndex, runeIndex) => rune => setWords(EDIT_WORD(wordIndex, EDIT_RUNE(runeIndex, rune))), [setWords]);
   const onRuneInsert = react.exports.useCallback((wordIndex, runeIndex) => () => setWords(EDIT_WORD(wordIndex, runes => [...runes.slice(0, runeIndex + 1), new Set(), ...runes.slice(runeIndex + 1)])), [setWords]);
   const onAddWord = react.exports.useCallback(wordIndex => () => setWords(words => [...words.slice(0, wordIndex + 1), [new Set()], ...words.slice(wordIndex + 1)]), [setWords]);
@@ -18335,6 +18508,57 @@ const App = () => {
     words[wordIndex] = [...runes.slice(0, runeIndex), ...runes.slice(runeIndex + 1)];
     return words;
   }), [setWords]);
+
+  const onTogglePart = half => _ref => {
+    let {
+      keys
+    } = _ref;
+    return rune && onRuneChange(activeWord, activeRune)(TOGGLE_PART(rune, half, keys));
+  };
+
+  const onToggleSwap = () => {
+    if (!rune) return;
+    const next = new Set(rune);
+    next.has(RUNE_KEY.SWAP) ? next.delete(RUNE_KEY.SWAP) : next.add(RUNE_KEY.SWAP);
+    onRuneChange(activeWord, activeRune)(next);
+  };
+
+  const onNewWord = () => {
+    // Do not stack empty words
+    if (rune && !rune.size) return;
+    onAddWord(activeWord)();
+    setSelected({
+      word: activeWord + 1,
+      rune: 0
+    });
+  };
+
+  const onNextRune = () => {
+    if (!rune) return onNewWord();
+
+    if (activeRune == words[activeWord].length - 1) {
+      if (!rune.size) return;
+      onRuneInsert(activeWord, activeRune)();
+    }
+
+    setSelected({
+      word: activeWord,
+      rune: activeRune + 1
+    });
+  };
+
+  react.exports.useEffect(() => {
+    const onKeyDown = event => {
+      if (event.key != 'Enter' && event.key != ' ') return; // Rune lines and buttons keep their own use of these keys
+
+      if (event.target.closest('button, input, [role="option"]')) return;
+      event.preventDefault();
+      event.key == 'Enter' ? onNextRune() : onNewWord();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
   const {
     locale,
     direction
@@ -18371,9 +18595,18 @@ const App = () => {
           onRuneChange: onRuneChange,
           onRuneInsert: onRuneInsert,
           onRuneDelete: onRuneDelete,
-          onAddWord: onAddWord
+          onAddWord: onAddWord,
+          activeRune: wordIndex === activeWord ? activeRune : null,
+          onActivate: onActivate
         })
       }, wordIndex))
+    }), /*#__PURE__*/jsxRuntime.exports.jsx(RunePalette, {
+      rune: rune,
+      onToggleConsonant: onTogglePart('C'),
+      onToggleVowel: onTogglePart('V'),
+      onToggleSwap: onToggleSwap,
+      onNextRune: onNextRune,
+      onNewWord: onNewWord
     })]
   });
 };

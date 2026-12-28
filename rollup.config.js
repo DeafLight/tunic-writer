@@ -1,4 +1,5 @@
 import scss from 'rollup-plugin-scss';
+import sass from 'sass';
 import babel from '@rollup/plugin-babel';
 import resolve from '@rollup/plugin-node-resolve';
 import commonjs from '@rollup/plugin-commonjs';
@@ -45,6 +46,7 @@ export default {
     }),
     json({ compact: true }),
     scss({
+      sass,
       output: 'build/index.css'
     }),
     // terser(),

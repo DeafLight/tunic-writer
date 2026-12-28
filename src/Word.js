@@ -8,7 +8,9 @@ export const Word = ({
   onRuneChange,
   onRuneInsert,
   onRuneDelete,
-  onAddWord
+  onAddWord,
+  activeRune,
+  onActivate
 }) => (
   <div style={{ display: 'flex' }}>
     {runes.map(
@@ -16,6 +18,8 @@ export const Word = ({
         <RunePad
           key={runeIndex}
           rune={rune}
+          isActive={runeIndex === activeRune}
+          onActivate={() => onActivate(wordIndex, runeIndex)}
           onRuneChange={onRuneChange(wordIndex, runeIndex)}
           onRuneInsert={onRuneInsert(wordIndex, runeIndex)}
           onRuneDelete={onRuneDelete(wordIndex, runeIndex)}

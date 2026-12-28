@@ -30,6 +30,8 @@ $line-height: 8px;
     font-weight: 400;
     margin-top: 4px;
     max-width: 100px;
+    // Room for two sounds, so that the palette below does not move while typing
+    min-height: 108px;
     padding-right: 4px;
 
     &-description {
@@ -231,6 +233,19 @@ $line-height: 8px;
       transform: translateX(-$line-height /2);
       width: ($rotation-width * 2) - ($line-height);
       background: white !important;
+    }
+  }
+}
+
+.rune-pad-slot {
+  padding: 4px;
+  border-radius: 8px;
+
+  &--active {
+    background: #ececec;
+
+    .rune-pad__line--window-blocker {
+      background: #ececec !important;
     }
   }
 }
