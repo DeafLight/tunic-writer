@@ -3,7 +3,7 @@ import { useLocale } from 'react-aria';
 import { Row, RowItem } from 'elements/Row';
 import { Word } from './Word';
 import { RunePalette } from './runes';
-import { speak } from './speech';
+import { speak, VOICES } from './speech';
 import { GET_PARTS_OF_RUNE, RUNE_KEY } from './runes/Enum';
 
 const EDIT_WORD = (index, cb) => words => {
@@ -40,6 +40,15 @@ export const App = () => {
   );
 
   const [selected, setSelected] = useState(() => ({ word: 0, rune: 0 }));
+
+  const [voice, setVoice] = useState(
+    () => VOICES[localStorage.getItem('voice')] ? localStorage.getItem('voice') : Object.keys(VOICES)[0]
+  );
+  const [speechStatus, setSpeechStatus] = useState('');
+  const onVoiceChange = event => {
+    localStorage.setItem('voice', event.target.value);
+    setVoice(event.target.value);
+  };
 
   // Deleting runes or words can leave the selection past the end
   const activeWord = Math.min(selected.word, words.length -1);
@@ -168,8 +177,12 @@ export const App = () => {
   return (
     <div lang={locale} dir={direction} >
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: '1.2em', marginBottom: 16 }} >
-        <button type={'button'} disabled={!sentence.trim()} onClick={() => speak(sounds)} >Listen</button>
+        <button type={'button'} disabled={!sentence.trim()} onClick={() => speak(sounds, voice, setSpeechStatus)} >Listen</button>
+        <select aria-label={'Voice'} value={voice} onChange={onVoiceChange} >
+          {Object.entries(VOICES).map(([id, name]) => <option key={id} value={id} >{name}</option>)}
+        </select>
         <span>{sentence}</span>
+        <span role={'status'} style={{ fontSize: '0.8em', opacity: 0.6 }} >{speechStatus}</span>
       </div>
       <Row wrap spacing={24} alignItems={'flex-start'}>
         {words.map(
