@@ -17435,7 +17435,7 @@ const TO_LIST = parts => Object.entries(parts).map(_ref => {
   };
 });
 
-const VOWELS = TO_LIST(VOWEL);
+const VOWELS$1 = TO_LIST(VOWEL);
 const CONSONANTS = TO_LIST(CONSONANT);
 
 function $parcel$export$1(e, n, v, s) {
@@ -18403,7 +18403,7 @@ const RunePalette = _ref3 => {
       })]
     }), /*#__PURE__*/jsxRuntime.exports.jsxs("div", {
       className: 'rune-palette__sections',
-      children: [section('Consonants', CONSONANTS, consonant, onToggleConsonant), section('Vowels', VOWELS, vowel, onToggleVowel)]
+      children: [section('Consonants', CONSONANTS, consonant, onToggleConsonant), section('Vowels', VOWELS$1, vowel, onToggleVowel)]
     })]
   });
 };
@@ -18450,6 +18450,85 @@ const Word = _ref => {
         })
       })]
     })]
+  });
+};
+
+// Reads the runes aloud with eSpeak, fed with phonemes rather than text
+// Our phonetic notation -> eSpeak mnemonics
+const ESPEAK = {
+  'æ': 'a',
+  'ɑ:': 'A:',
+  'ɒ': '0',
+  'eɪ': 'eI',
+  'e': 'E',
+  'i:': 'i:',
+  'ɪəʳ': 'i@3',
+  'ə': '@',
+  'eəʳ': 'e@',
+  'ɪ': 'I',
+  'aɪ': 'aI',
+  'ɜ:ʳ': '3:',
+  'oʊ': 'oU',
+  'ɔɪ': 'OI',
+  'u:': 'u:',
+  'ʊ': 'U',
+  'aʊ': 'aU',
+  'ʊəʳ': 'U@',
+  'b': 'b',
+  'tʃ': 'tS',
+  'd': 'd',
+  'f': 'f',
+  'g': 'g',
+  'h': 'h',
+  'dʒ': 'dZ',
+  'k': 'k',
+  'l': 'l',
+  'm': 'm',
+  'n': 'n',
+  'ŋ': 'N',
+  'p': 'p',
+  'r': 'r',
+  's': 's',
+  'ʃ': 'S',
+  't': 't',
+  'θ': 'T',
+  'ð': 'D',
+  'v': 'v',
+  'w': 'w',
+  'j': 'j',
+  'z': 'z',
+  'ʒ': 'Z'
+};
+const VOWELS = new Set(['a', 'A:', '0', 'eI', 'E', 'i:', 'i@3', '@', 'e@', 'I', 'aI', '3:', 'oU', 'OI', 'u:', 'U', 'aU', 'U@']); // words: for each word, its sounds in reading order, in our phonetic notation
+
+const toEspeak = words => words.map(sounds => {
+  const codes = sounds.map(sound => ESPEAK[sound]).filter(Boolean); // Runes do not tell the stress: put it on the first vowel which is not a schwa
+
+  const stressed = codes.findIndex(code => VOWELS.has(code) && code != '@');
+  if (stressed >= 0) codes[stressed] = "'" + codes[stressed];
+  return codes.join('|');
+}).filter(Boolean).map(word => `[[${word}]]`).join(' ');
+let loading;
+
+const load = () => loading || (loading = new Promise((resolve, reject) => {
+  const script = document.createElement('script');
+  script.src = '/mespeak.js';
+
+  script.onload = () => resolve(window.meSpeak);
+
+  script.onerror = () => {
+    loading = null;
+    reject(new Error('Speech synthesizer not loaded'));
+  };
+
+  document.body.appendChild(script);
+}));
+
+const speak = async words => {
+  const meSpeak = await load();
+  meSpeak.stop();
+  meSpeak.speak(toEspeak(words), {
+    speed: 130
   });
 };
 
@@ -18562,27 +18641,39 @@ const App = () => {
   const {
     locale,
     direction
-  } = $18f2051aff69b9bf$export$43bb16f9c6d9e3f7();
-  const sentence = react.exports.useMemo(() => words.map(runes => runes.map(rune => {
+  } = $18f2051aff69b9bf$export$43bb16f9c6d9e3f7(); // For each word, its sounds in reading order
+
+  const sounds = react.exports.useMemo(() => words.map(runes => runes.flatMap(rune => {
     const {
       vowel: {
-        phonetic: vowel = ''
+        phonetic: vowel
       } = {},
       consonant: {
-        phonetic: consonant = ''
+        phonetic: consonant
       } = {}
     } = GET_PARTS_OF_RUNE(rune);
-    return rune.has(RUNE_KEY.SWAP) ? vowel + consonant : consonant + vowel;
-  }).join('')).join(' '), [words]);
+    return (rune.has(RUNE_KEY.SWAP) ? [vowel, consonant] : [consonant, vowel]).filter(Boolean);
+  })), [words]);
+  const sentence = sounds.map(word => word.join('')).join(' ');
   return /*#__PURE__*/jsxRuntime.exports.jsxs("div", {
     lang: locale,
     dir: direction,
-    children: [/*#__PURE__*/jsxRuntime.exports.jsx("div", {
+    children: [/*#__PURE__*/jsxRuntime.exports.jsxs("div", {
       style: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
         fontSize: '1.2em',
         marginBottom: 16
       },
-      children: sentence
+      children: [/*#__PURE__*/jsxRuntime.exports.jsx("button", {
+        type: 'button',
+        disabled: !sentence.trim(),
+        onClick: () => speak(sounds),
+        children: "Listen"
+      }), /*#__PURE__*/jsxRuntime.exports.jsx("span", {
+        children: sentence
+      })]
     }), /*#__PURE__*/jsxRuntime.exports.jsx(Row, {
       wrap: true,
       spacing: 24,

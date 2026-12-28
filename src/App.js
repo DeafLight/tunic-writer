@@ -3,6 +3,7 @@ import { useLocale } from 'react-aria';
 import { Row, RowItem } from 'elements/Row';
 import { Word } from './Word';
 import { RunePalette } from './runes';
+import { speak } from './speech';
 import { GET_PARTS_OF_RUNE, RUNE_KEY } from './runes/Enum';
 
 const EDIT_WORD = (index, cb) => words => {
@@ -143,27 +144,33 @@ export const App = () => {
     direction
   } = useLocale();
 
-  const sentence = useMemo(
+  // For each word, its sounds in reading order
+  const sounds = useMemo(
     () => words.map(
-      runes => runes.map(
+      runes => runes.flatMap(
         rune => {
           const {
-            vowel: { phonetic: vowel = '' } = {},
-            consonant: { phonetic: consonant = '' } = {}
+            vowel: { phonetic: vowel } = {},
+            consonant: { phonetic: consonant } = {}
           } = GET_PARTS_OF_RUNE(rune);
 
-          return rune.has(RUNE_KEY.SWAP)
-            ? vowel+consonant
-            : consonant+vowel;
+          return (rune.has(RUNE_KEY.SWAP)
+            ? [vowel, consonant]
+            : [consonant, vowel]
+          ).filter(Boolean);
         }
-      ).join('')
-    ).join(' '),
+      )
+    ),
     [words]
   );
 
+  const sentence = sounds.map(word => word.join('')).join(' ');
   return (
     <div lang={locale} dir={direction} >
-      <div style={{ fontSize: '1.2em', marginBottom: 16 }} >{sentence}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: '1.2em', marginBottom: 16 }} >
+        <button type={'button'} disabled={!sentence.trim()} onClick={() => speak(sounds)} >Listen</button>
+        <span>{sentence}</span>
+      </div>
       <Row wrap spacing={24} alignItems={'flex-start'}>
         {words.map(
           (runes, wordIndex) => (

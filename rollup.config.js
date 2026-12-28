@@ -12,7 +12,17 @@ import serve from 'rollup-plugin-serve';
 import copy from 'rollup-plugin-copy';
 import webWorkerLoader from 'rollup-plugin-web-worker-loader';
 
-export default {
+// The speech synthesizer is heavy (5 MB): a file of its own, loaded on demand
+const speech = {
+  input: 'vendor/mespeak/entry.js',
+  output: { file: 'build/mespeak.js', format: 'iife', name: 'meSpeak', strict: false },
+  plugins: [
+    commonjs({ include: /vendor/, transformMixedEsModules: true }),
+    json({ compact: true }),
+  ]
+};
+
+export default [speech, {
   input: [
     'src/index.js'
   ],
@@ -65,4 +75,4 @@ export default {
       port: 3000
     })
   ]
-};
+}];
